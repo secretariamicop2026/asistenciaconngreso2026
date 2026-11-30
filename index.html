@@ -810,6 +810,12 @@
   .tema-claro #proy-screen .quorum-num { font-family:'Anton',sans-serif; font-weight:400; font-size:clamp(70px,9.5vw,190px); color:#003d6a; margin:2px 0; }
   .tema-claro #proy-screen .quorum-meta { font-size:clamp(16px,1.4vw,28px); color:#0a7199; font-weight:700; opacity:1; }
   .tema-claro #proy-screen .quorum-progress-bar { background:#dbe6f2; height:16px; max-width:1000px; }
+  .tema-claro #proy-deleg-screen .pd-cab { flex:none; } .tema-claro #proy-deleg-screen .pd-cab .pd-nombre, .tema-claro #proy-deleg-screen .pd-cab .pd-rol { white-space:nowrap; overflow:visible; display:block; -webkit-line-clamp:unset; text-overflow:clip; }
+  .tema-claro #pd-cabezas { gap:.9vw !important; flex-wrap:nowrap; }
+  .tema-claro #proy-deleg-screen .pd-cab { gap:.6vw !important; padding:.35vw 1.1vw .35vw .4vw !important; }
+  .tema-claro #proy-deleg-screen .pd-cab .pd-av { width:4.1vw !important; height:4.1vw !important; border-width:3px; }
+  .tema-claro #proy-deleg-screen .pd-cab .pd-nombre { font-size:.95vw !important; line-height:1.25; }
+  .tema-claro #proy-deleg-screen .pd-cab .pd-rol { font-size:.76vw !important; line-height:1.25; white-space:normal !important; max-width:10vw; }
   .tema-claro #proy-screen .quorum-block.rojo .quorum-progress-fill { background:#d9667f !important; }
   .tema-claro #proy-screen .quorum-block.verde .quorum-progress-fill { background:#2bb673 !important; }
   .quorum-block.rojo .quorum-progress-fill { background:#d9667f !important; } .quorum-block.verde .quorum-progress-fill { background:#2bb673 !important; }
@@ -5014,7 +5020,7 @@ const CABEZAS = {
   org: [
     { nombre: 'Pr. Daniel Montalván', rol: 'Presidente de la UPN', ini: 'DM', match: n => n.includes('daniel') && (n.includes('montalb') || n.includes('montalv')) },
     { nombre: 'Pr. Alberto Carranza', rol: 'Presidente de la MiCOP', ini: 'AC', match: n => n.includes('alberto') && n.includes('carranza') },
-    { nombre: 'Pr. David Chilón', rol: 'Pastor', ini: 'DC', match: n => n.includes('david') && n.includes('chil') }
+    { nombre: 'Pr. David Chilón', rol: 'Secretario Ejecutivo UPN', ini: 'DC', match: n => n.includes('david') && n.includes('chil') }
   ],
   nom: [
     { nombre: 'Pr. Daniel Montalván', rol: 'Presidente de la Comisión', ini: 'DM', match: n => n.includes('daniel') && (n.includes('montalb') || n.includes('montalv')) }
