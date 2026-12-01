@@ -887,7 +887,17 @@
   .tema-claro .pd-sup { margin-bottom:12px; } .tema-claro #proy-deleg-label { line-height:1.18; }
   .tema-claro .pd-item { align-items:stretch; }
   .tema-claro .pd-card { flex:1 1 auto; justify-content:flex-start; }
-  .tema-claro #proy-deleg-screen .pd-card .pd-nombre { min-height:calc(var(--lines,3) * 1.15em); }
+  #pd-seccion { align-items:center; justify-content:center; gap:16px; margin:16px 0 0; }
+  #pd-seccion .pd-sec-t { font-family:Anton,Inter,sans-serif; font-size:clamp(24px,3.4vh,40px); letter-spacing:2px; color:#0b2a52; }
+  #pd-seccion .pd-sec-n { color:#fff; font-weight:800; font-size:clamp(16px,2.4vh,26px); padding:3px 18px; border-radius:999px; }
+  #pd-nav { align-items:center; justify-content:center; gap:20px; padding:8px 0 16px; }
+  #pd-nav button { background:#fff; border:1.5px solid #12b5d6; color:#0a7199; font-weight:700; font-size:clamp(15px,2.2vh,22px); padding:9px 24px; border-radius:999px; box-shadow:0 3px 10px rgba(0,39,89,.12); cursor:pointer; }
+  #pd-nav .pd-dot { width:12px; height:12px; border-radius:50%; background:#b9cde0; display:inline-block; } #pd-nav .pd-dot.on { background:#0a7199; }
+  .tema-claro #proy-deleg-screen .pd-card .pd-nombre { min-height:0; display:block; -webkit-line-clamp:unset; overflow:visible; line-height:1.2; margin-top:8px; max-width:100%; }
+  .tema-claro #proy-deleg-screen .pd-card .pd-nombre span { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tema-claro #proy-deleg-screen .pd-card .pd-n1 { font-weight:800; }
+  .tema-claro #proy-deleg-screen .pd-card .pd-n2 { font-weight:600; font-size:.93em; }
+  .tema-claro #proy-deleg-screen .pd-card .pd-zona { margin-top:7px; }
   .tema-claro #proy-deleg-screen .pd-card .pd-zona { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; text-align:center; }
   .tema-claro #proy-deleg-screen .pd-card .pd-dist { font-size:clamp(8px,calc(var(--d,110px) * .105),17px); font-weight:600; color:#5a7394; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:96%; text-align:center; line-height:1.2; }
   .tema-claro #proy-deleg-screen .pd-card .pd-zona { font-size:clamp(8px,calc(var(--d,110px) * .112),18px); letter-spacing:0; }
@@ -1439,7 +1449,9 @@ document.addEventListener('keydown', function (e) { var s = document.getElementB
         </div>
       </div>
     </div>
+    <div id="pd-seccion" style="display:none;"></div>
     <div class="pd-grid" id="pd-grid"></div>
+    <div id="pd-nav" style="display:none;"></div>
     <div class="empty" id="proy-deleg-empty" style="color: rgba(255,255,255,0.6); font-size: 20px; text-align:center;">Todavía no se ha elegido a nadie</div>
   </div>
 </div>
@@ -4899,6 +4911,7 @@ function abrirComision(key) {
 function proyectarComision(key) {
   if (key) comActual = key;
   pdPrev = null;
+  pdPag = 'general';
   switchTab('proy-delegados');
 }
 
@@ -4993,7 +5006,7 @@ function totalElegidosDe(key) {
   const campo = COMISIONES[key].campo;
   const defs = CABEZAS[key] || [];
   const dnisCab = new Set(defs.map(d => { const a = attendees.find(x => d.match(normalize(fullName(x)))); return a ? a.dni : null; }).filter(Boolean));
-  return attendees.filter(a => a[campo] && !dnisCab.has(a.dni)).length + defs.length;
+  return attendees.filter(a => a[campo] && !dnisCab.has(a.dni)).length + defs.filter(d => d.cuenta).length;
 }
 function comLleno(key) { const meta = (comMeta && comMeta[key]) || 0; return meta > 0 && totalElegidosDe(key) >= meta; }
 async function toggleDelegado(dni) {
@@ -5044,15 +5057,18 @@ function renderDelegList() {
 
 const CABEZAS = {
   org: [
-    { nombre: 'Pr. Daniel Montalván', rol: 'Presidente de la UPN', ini: 'DM', match: n => n.includes('daniel') && (n.includes('montalb') || n.includes('montalv')) },
+    { nombre: 'Pr. Daniel Montalván', rol: 'Presidente de la UPN', ini: 'DM', cuenta: true, match: n => n.includes('daniel') && (n.includes('montalb') || n.includes('montalv')) },
     { nombre: 'Pr. Alberto Carranza', rol: 'Presidente de la MiCOP', ini: 'AC', match: n => n.includes('alberto') && n.includes('carranza') },
     { nombre: 'Pr. David Chilón', rol: 'Secretario Ejecutivo UPN', ini: 'DC', match: n => n.includes('david') && n.includes('chil') }
   ],
   nom: [
-    { nombre: 'Pr. Daniel Montalván', rol: 'Presidente de la Comisión', ini: 'DM', match: n => n.includes('daniel') && (n.includes('montalb') || n.includes('montalv')) }
+    { nombre: 'Pr. Daniel Montalván', rol: 'Presidente de la Comisión', ini: 'DM', cuenta: true, match: n => n.includes('daniel') && (n.includes('montalb') || n.includes('montalv')) },
+    { nombre: 'Pr. Alberto Carranza', rol: 'Presidente de la MiCOP', ini: 'AC', match: n => n.includes('alberto') && n.includes('carranza') },
+    { nombre: 'Pr. David Chilón', rol: 'Secretario Ejecutivo UPN', ini: 'DC', match: n => n.includes('david') && n.includes('chil') }
   ]
 };
-let pdPrev = null;   // qué ya se mostró, para animar solo a los nuevos
+let pdPrev = null, pdPag = 'general';
+function pdCambiarPag(k) { pdPag = k; pdPrev = null; renderProyDelegados(); }   // qué ya se mostró, para animar solo a los nuevos
 function pdZonaTxt(a) { return tieneZona(a) ? (String(a.zona) === '0' ? 'Delegado general' : 'Zona ' + a.zona) : ''; }
 function delegadosProy(key, excluirDnis) {
   const campo = COMISIONES[key].campo;
@@ -5078,7 +5094,7 @@ function renderProyDelegados() {
   const cabezas = defs.map(d => ({ d, a: attendees.find(x => d.match(normalize(fullName(x)))) }));
   const excl = new Set(cabezas.filter(x => x.a).map(x => x.a.dni));
   const delegados = delegadosProy(comActual, excl);
-  const totalElegidos = delegados.length + cabezas.length;
+  const totalElegidos = delegados.length + cabezas.filter(x => x.d.cuenta).length;   // Alberto Carranza y David Chilón salen en pantalla pero no se cuentan
   document.getElementById('proy-deleg-total').textContent = totalElegidos;
   const meta = (comMeta && comMeta[comActual]) || 0;
   document.getElementById('pd-c-de').textContent = meta ? 'de ' + meta : '';
@@ -5097,14 +5113,32 @@ function renderProyDelegados() {
     '<div class="pd-cab" style="--delay:' + (i * 0.25) + 's;"><div class="pd-av">' + (x.a && x.a.foto ? '<img src="' + x.a.foto + '" alt="">' : escapeHtml(x.d.ini)) + '</div>' +
     '<div class="pd-ct"><div class="pd-nombre">' + escapeHtml(x.d.nombre) + '</div><div class="pd-rol">' + escapeHtml(x.d.rol) + '</div></div></div>').join('');
 
+  // Dos pantallas (Organizadora y Nombramientos): (miembros generales / miembros regulares)
+  let lista = delegados;
+  const sec = document.getElementById('pd-seccion'), nav = document.getElementById('pd-nav');
+  if (delegados.length) {
+    const gen = delegados.filter(a => a.tipo === 'general'), reg = delegados.filter(a => a.tipo !== 'general');
+    if (!gen.length) pdPag = 'regular'; else if (!reg.length) pdPag = 'general';
+    lista = pdPag === 'general' ? gen : reg;
+    const esG = pdPag === 'general';
+    sec.style.display = 'flex';
+    sec.innerHTML = '<span class="pd-sec-t">' + (esG ? 'MIEMBROS GENERALES' : 'MIEMBROS REGULARES') + '</span><span class="pd-sec-n" style="background:' + (esG ? '#e9a23b' : '#12b5d6') + '">' + lista.length + '</span>';
+    if (gen.length && reg.length) {
+      nav.style.display = 'flex';
+      const dot = on => '<span class="pd-dot' + (on ? ' on' : '') + '"></span>';
+      nav.innerHTML = esG ? dot(1) + dot(0) + '<button onclick="pdCambiarPag(\'regular\')">Miembros regulares (' + reg.length + ') ▶</button>'
+                          : '<button onclick="pdCambiarPag(\'general\')">◀ Miembros generales (' + gen.length + ')</button>' + dot(0) + dot(1);
+    } else nav.style.display = 'none';
+  } else { sec.style.display = 'none'; nav.style.display = 'none'; }
+
   let k = 0;
-  grid.innerHTML = delegados.map(a => {
+  grid.innerHTML = lista.map(a => {
     nuevoSet.add(a.dni);
     const esNuevo = !vistos.has(a.dni);
     const delay = primera ? Math.min(k++ * 0.05, 3) : 0;
     return '<div class="pd-item' + (esNuevo ? ' nuevo' : '') + '" style="--delay:' + delay + 's;"><div class="pd-card"><div class="pd-av">' +
-      (a.foto ? '<img src="' + a.foto + '" alt="">' : escapeHtml(initials(a))) + '</div><div class="pd-nombre">' + escapeHtml(fullName(a)) +
-      '</div><div class="pd-zona">' + escapeHtml(pdZonaTxt(a)) + '</div>' + (a.distrito ? '<div class="pd-dist">' + escapeHtml(a.distrito) + '</div>' : '') + '</div></div>';
+      (a.foto ? '<img src="' + a.foto + '" alt="">' : escapeHtml(initials(a))) + '</div><div class="pd-nombre"><span class="pd-n1">' + escapeHtml((a.nombre || '').trim()) + '</span><span class="pd-n2">' + escapeHtml((a.apellidos || '').trim()) +
+      '</span></div><div class="pd-zona">' + escapeHtml(pdZonaTxt(a)) + '</div>' + (a.distrito ? '<div class="pd-dist">' + escapeHtml(a.distrito) + '</div>' : '') + '</div></div>';
   }).join('');
   // Lugares que faltan por elegir (círculos vacíos), para ver de un vistazo cuánto falta
   const faltan = 0;   // ya no se muestran lugares vacíos: los delegados aparecen uno a uno al elegirse
@@ -6042,6 +6076,8 @@ window.toggleDelegado = toggleDelegado;
 window.abrirComision = abrirComision;
 window.proyectarComision = proyectarComision;
 window.exportarComision = exportarComision;
+window.pdCambiarPag = pdCambiarPag;
+document.addEventListener('keydown', e => { const sc = document.getElementById('proy-deleg-screen'); if (!sc || !sc.classList.contains('open') || !document.getElementById('pd-nav') || document.getElementById('pd-nav').style.display === 'none') return; if (e.key === 'ArrowRight') pdCambiarPag('regular'); else if (e.key === 'ArrowLeft') pdCambiarPag('general'); });
 window.printCredentials = printCredentials;
 window.deletePerson = deletePerson;
 window.openFoto = openFoto;
