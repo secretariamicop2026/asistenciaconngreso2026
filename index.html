@@ -889,6 +889,7 @@
   .tema-claro .pd-card { flex:1 1 auto; justify-content:flex-start; }
   .tema-claro #proy-deleg-screen .pd-card .pd-nombre { min-height:calc(var(--lines,3) * 1.15em); }
   .tema-claro #proy-deleg-screen .pd-card .pd-zona { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; text-align:center; }
+  .tema-claro #proy-deleg-screen .pd-card .pd-dist { font-size:clamp(8px,calc(var(--d,110px) * .105),17px); font-weight:600; color:#5a7394; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:96%; text-align:center; line-height:1.2; }
   .tema-claro #proy-deleg-screen .pd-card .pd-zona { font-size:clamp(8px,calc(var(--d,110px) * .112),18px); letter-spacing:0; }
   .tema-claro .pd-izq { flex-direction:row; align-items:center; align-self:flex-end; gap:14px; width:27vw; margin-bottom:-4px; }
   .tema-claro .pd-integ { width:clamp(140px,11.5vw,225px); }
@@ -1340,6 +1341,7 @@ document.addEventListener('keydown', function (e) { var s = document.getElementB
 
     <div class="card">
       <button id="btn-proy-com" class="com-proy-btn" onclick="proyectarComision()">📊 Proyectar esta lista</button>
+      <button class="com-proy-btn" style="margin-left:8px;" onclick="exportarComision()">⬇ Descargar Excel de esta comisión</button>
       <div class="table-wrap">
         <table>
           <thead>
@@ -4896,6 +4898,26 @@ function proyectarComision(key) {
   switchTab('proy-delegados');
 }
 
+function exportarComision() {
+  const c = COMISIONES[comActual];
+  const defs = CABEZAS[comActual] || [];
+  const cab = defs.map(d => ({ d, a: attendees.find(x => d.match(normalize(fullName(x)))) }));
+  const excl = new Set(cab.filter(x => x.a).map(x => x.a.dni));
+  const lista = delegadosProy(comActual, excl);
+  if (!cab.some(x => x.a) && !lista.length) { alert('Todavía no hay delegados elegidos en esta comisión.'); return; }
+  const dniDe = a => { const v = String(a.dniReal || a.dni || ''); return /^\d{6,}$/.test(v) ? v : ''; };
+  const tipoDe = a => { const t = TIPOS.find(t => t.k === a.tipo); return t ? t.label : ''; };
+  const fila = (a, cargo) => ({ 'N°': 0, 'Nombre': a.nombre || '', 'Apellidos': a.apellidos || '', 'DNI': dniDe(a), 'Zona': tieneZona(a) ? (String(a.zona) === '0' ? '0 (Delegado general)' : String(a.zona)) : '', 'Distrito': a.distrito || '', 'Tipo': tipoDe(a), 'Cargo': cargo || '' });
+  const filas = cab.filter(x => x.a).map(x => fila(x.a, x.d.rol)).concat(lista.map(a => fila(a, '')));
+  filas.forEach((f, i) => f['N°'] = i + 1);
+  const ws = XLSX.utils.json_to_sheet(filas);
+  ws['!cols'] = [{ wch: 5 }, { wch: 22 }, { wch: 28 }, { wch: 12 }, { wch: 20 }, { wch: 26 }, { wch: 22 }, { wch: 28 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, c.corto);
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  XLSX.writeFile(wb, 'delegados_' + c.corto.toLowerCase() + '_' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()) + '.xlsx');
+}
+
 function renderComisionHeader() {
   const c = COMISIONES[comActual];
   const banner = document.getElementById('deleg-banner');
@@ -5078,7 +5100,7 @@ function renderProyDelegados() {
     const delay = primera ? Math.min(k++ * 0.05, 3) : 0;
     return '<div class="pd-item' + (esNuevo ? ' nuevo' : '') + '" style="--delay:' + delay + 's;"><div class="pd-card"><div class="pd-av">' +
       (a.foto ? '<img src="' + a.foto + '" alt="">' : escapeHtml(initials(a))) + '</div><div class="pd-nombre">' + escapeHtml(fullName(a)) +
-      '</div><div class="pd-zona">' + escapeHtml(pdZonaTxt(a)) + '</div></div></div>';
+      '</div><div class="pd-zona">' + escapeHtml(pdZonaTxt(a)) + '</div>' + (a.distrito ? '<div class="pd-dist">' + escapeHtml(a.distrito) + '</div>' : '') + '</div></div>';
   }).join('');
   // Lugares que faltan por elegir (círculos vacíos), para ver de un vistazo cuánto falta
   const faltan = 0;   // ya no se muestran lugares vacíos: los delegados aparecen uno a uno al elegirse
@@ -6015,6 +6037,7 @@ window.renderDelegSearch = renderDelegSearch;
 window.toggleDelegado = toggleDelegado;
 window.abrirComision = abrirComision;
 window.proyectarComision = proyectarComision;
+window.exportarComision = exportarComision;
 window.printCredentials = printCredentials;
 window.deletePerson = deletePerson;
 window.openFoto = openFoto;
