@@ -1302,6 +1302,7 @@ document.addEventListener('keydown', function (e) { var s = document.getElementB
         <button onclick="galDescargarPDF(false)">⬇ PDF de esta hoja</button>
         <button class="celeste" onclick="galDescargarPDF(true)">⬇ PDF de todas las zonas</button>
         <div class="ms" id="gal-f-tipo" style="min-width:210px;"></div>
+        <div class="ms" id="gal-f-func" style="display:none;min-width:230px;"></div>
         <div id="gal-tipo-fijo" style="display:none;min-width:210px;padding:8px 14px;border:1px solid rgba(0,61,106,.2);border-radius:10px;background:#fff;font-size:13px;font-weight:700;color:#0b2a52;">Delegados generales 🔒 <span style="font-weight:500;color:#5a7394;font-size:11px;">(automático)</span></div>
         <div class="ms" id="gal-f-zona" style="display:none;"></div>
         <input type="text" id="gal-buscar" placeholder="Buscar por nombre..." autocomplete="off" oninput="renderGaleria()" style="width:230px; padding:7px 12px; font-size:13px;" />
@@ -4334,10 +4335,12 @@ function galManualBase(tab) {
   const gr = tab.multi ? galCredSel() : [tab.k];
   return galeriaVisible().filter(g => gr.includes(g.grupo));
 }
+function galFuncKey(g) { return normalize(g.funcion || '') || 'sin'; }
 function galManual(tab) {
+  const fs = tab.multi ? msGet('gal-f-func') : [];
   const z = msGet('gal-f-zsel').map(k => k === 'gen' ? '0' : k.slice(1)), t = [], ix = null;
   const gr = tab.multi ? galCredSel() : [tab.k];
-  return galeriaVisible().filter(g => gr.includes(g.grupo) && (!z.length || z.includes(galZonaDe(g))) && (!t.length || t.includes(galTipoDe(g, ix)))).sort((a, b) => (Number(a.zona) || 99) - (Number(b.zona) || 99) || (a.ts || 0) - (b.ts || 0));
+  return galeriaVisible().filter(g => gr.includes(g.grupo) && (!z.length || z.includes(galZonaDe(g))) && (!t.length || t.includes(galTipoDe(g, ix))) && (!fs.length || fs.includes(galFuncKey(g)))).sort((a, b) => (Number(a.zona) || 99) - (Number(b.zona) || 99) || (a.ts || 0) - (b.ts || 0));
 }
 function galIndiceAsist() {
   const porDni = new Map(), porClave = new Map();
@@ -4565,6 +4568,11 @@ function renderGaleria() {
   }
   msSetOpts('gal-f-tipo', 'Todos los tipos', optsT, renderGaleria);
   const ft = document.getElementById('gal-f-tipo'); if (ft) ft.style.display = tab.multi ? 'none' : '';
+  if (tab.multi) {
+    const cf = new Map(); galManualBase(tab).forEach(g => { const k = galFuncKey(g); const e = cf.get(k) || { l: k === 'sin' ? 'Sin función' : (g.funcion || '').trim(), n: 0 }; e.n++; cf.set(k, e); });
+    msSetOpts('gal-f-func', 'Todas las funciones', [...cf.entries()].sort((a, b) => b[1].n - a[1].n).map(([k, e]) => [k, e.l, e.n]), renderGaleria);
+  }
+  const ffn = document.getElementById('gal-f-func'); if (ffn) ffn.style.display = tab.multi ? '' : 'none';
   const tf = document.getElementById('gal-tipo-fijo'); if (tf) tf.style.display = tab.multi ? '' : 'none';
   const cs = document.getElementById('gal-cred-salir'); if (cs) cs.style.display = tab.multi ? '' : 'none';
   const fz = document.getElementById('gal-f-zona'), rs = document.getElementById('gal-resumen');
