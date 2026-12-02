@@ -4332,12 +4332,12 @@ function galTipoDe(g, ix) {
 }
 function galManualBase(tab) {
   const gr = tab.multi ? galCredSel() : [tab.k];
-  return galeria.filter(g => gr.includes(g.grupo));
+  return galeriaVisible().filter(g => gr.includes(g.grupo));
 }
 function galManual(tab) {
   const z = msGet('gal-f-zsel').map(k => k === 'gen' ? '0' : k.slice(1)), t = [], ix = null;
   const gr = tab.multi ? galCredSel() : [tab.k];
-  return galeria.filter(g => gr.includes(g.grupo) && (!z.length || z.includes(galZonaDe(g))) && (!t.length || t.includes(galTipoDe(g, ix)))).sort((a, b) => (Number(a.zona) || 99) - (Number(b.zona) || 99) || (a.ts || 0) - (b.ts || 0));
+  return galeriaVisible().filter(g => gr.includes(g.grupo) && (!z.length || z.includes(galZonaDe(g))) && (!t.length || t.includes(galTipoDe(g, ix)))).sort((a, b) => (Number(a.zona) || 99) - (Number(b.zona) || 99) || (a.ts || 0) - (b.ts || 0));
 }
 function galIndiceAsist() {
   const porDni = new Map(), porClave = new Map();
@@ -4355,6 +4355,7 @@ function galExcluido(a) {
   const t = new Set(normalize(fullName(a)).split(/\s+/));
   return GAL_EXCLUIR.some(req => req.every(w => t.has(w)));
 }
+function galeriaVisible() { return galeria.filter(g => !galExcluido({ nombre: g.nombre })); }
 function galBase(tab) {
   if (tab.zmulti) { const vistos = new Set(), out = []; galZSel().forEach(k => galBase(GAL_TABS.find(t => t.k === k)).forEach(a => { if (!vistos.has(a.dni)) { vistos.add(a.dni); out.push(a); } })); return out; }
   if (tab.k === 'gen') return attendees.filter(a => !galExcluido(a) && (a.tipo === 'general' || String(a.zona ?? '') === '0'));
@@ -4543,7 +4544,7 @@ function renderGaleria() {
   if (!grid) return;
   const tab = GAL_TABS.find(x => x.k === galTab);
   const pill = x => {
-    const n = x.manual ? galeria.filter(g => g.grupo === x.k).length : galPersonas(x).length;
+    const n = x.manual ? galeriaVisible().filter(g => g.grupo === x.k).length : galPersonas(x).length;
     const act = x.k === galTab, col = x.color || '#5aa9e6';
     return '<button class="gal-pill' + (act ? ' act' : '') + '" style="' + (act ? 'background:' + col + ';border-color:' + col + ';' : 'color:' + (x.color || '#b9d9f5') + ';') + '" onclick="galSel(\'' + x.k + '\')">' +
       escapeHtml(x.corto || x.t) + '<span class="cnt">' + n + '</span></button>';
@@ -4551,7 +4552,7 @@ function renderGaleria() {
   if (!galInit) { galInit = true; msSetOpts('gal-f-zsel', 'Todas las zonas', [], () => {}); MS['gal-f-zsel'].sel = ['z1']; }
   msSetOpts('gal-f-zsel', 'Todas las zonas', ZONA_KEYS.map(k => { const x = GAL_TABS.find(t => t.k === k); return [k, k === 'gen' ? 'Zona 0 · Delegados generales' : x.t, galBase(x).length]; }), () => { if (galTab !== 'cred') galTab = 'zsel'; renderGaleria(); });
   const fzs = document.getElementById('gal-f-zsel'); if (fzs) fzs.classList.toggle('cred-act', galTab === 'zsel' || galTab === 'cred');
-  msSetOpts('gal-f-cred', 'Todas las credenciales', CRED_TIPOS.map(k => { const x = GAL_TABS.find(t => t.k === k); return [k, x.corto, galeria.filter(g => g.grupo === k).length]; }), () => { galTab = 'cred'; renderGaleria(); });
+  msSetOpts('gal-f-cred', 'Todas las credenciales', CRED_TIPOS.map(k => { const x = GAL_TABS.find(t => t.k === k); return [k, x.corto, galeriaVisible().filter(g => g.grupo === k).length]; }), () => { galTab = 'cred'; renderGaleria(); });
   const fc = document.getElementById('gal-f-cred'); if (fc) fc.classList.toggle('cred-act', galTab === 'cred');
   let optsT;
   if (tab.manual) {
