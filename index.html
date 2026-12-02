@@ -815,7 +815,7 @@
   .tema-claro #proy-deleg-screen .pd-cab { gap:.6vw !important; padding:.35vw 1.1vw .35vw .4vw !important; }
   .tema-claro #proy-deleg-screen .pd-cab .pd-av { width:4.1vw !important; height:4.1vw !important; border-width:3px; }
   .tema-claro #proy-deleg-screen .pd-cab .pd-nombre { font-size:.95vw !important; line-height:1.25; }
-  .tema-claro #proy-deleg-screen .pd-cab .pd-rol { font-size:.76vw !important; line-height:1.25; white-space:normal !important; max-width:10vw; }
+  .tema-claro #proy-deleg-screen .pd-cab .pd-rol { font-size:.76vw !important; line-height:1.25; white-space:normal !important; max-width:11.5vw; }
   .tema-claro #proy-screen .quorum-block.rojo .quorum-progress-fill { background:#d9667f !important; }
   .tema-claro #proy-screen .quorum-block.verde .quorum-progress-fill { background:#2bb673 !important; }
   .quorum-block.rojo .quorum-progress-fill { background:#d9667f !important; } .quorum-block.verde .quorum-progress-fill { background:#2bb673 !important; }
@@ -4349,10 +4349,16 @@ function fotoCred(g, ix) {
   const a = (g.dniReal && ix.porDni.get(g.dniReal)) || ix.porClave.get(matClave(g.nombre, '')) || null;
   return a ? a.foto : '';
 }
+// Directivos de la UPN que NO salen en las galerías de fotos (ni cuentan como delegados ahí)
+const GAL_EXCLUIR = [['alberto', 'carranza'], ['alan', 'cosavalente'], ['olortegui', 'velasquez'], ['jorge', 'reyes', 'aguilar'], ['leidhy', 'vidaurre'], ['abel', 'lupaca'], ['christopher', 'rojas', 'chambi'], ['kenny', 'velasquez', 'valenzuela'], ['ruth', 'diaz', 'cruz'], ['jhonatan', 'escriba']];
+function galExcluido(a) {
+  const t = new Set(normalize(fullName(a)).split(/\s+/));
+  return GAL_EXCLUIR.some(req => req.every(w => t.has(w)));
+}
 function galBase(tab) {
   if (tab.zmulti) { const vistos = new Set(), out = []; galZSel().forEach(k => galBase(GAL_TABS.find(t => t.k === k)).forEach(a => { if (!vistos.has(a.dni)) { vistos.add(a.dni); out.push(a); } })); return out; }
-  if (tab.k === 'gen') return attendees.filter(a => a.tipo === 'general' || String(a.zona ?? '') === '0');
-  return attendees.filter(a => String(a.zona ?? '') === tab.zona);
+  if (tab.k === 'gen') return attendees.filter(a => !galExcluido(a) && (a.tipo === 'general' || String(a.zona ?? '') === '0'));
+  return attendees.filter(a => !galExcluido(a) && String(a.zona ?? '') === tab.zona);
 }
 function galPersonas(tab) {
   const t = msGet('gal-f-tipo');
@@ -4479,7 +4485,7 @@ function feLimpiar() { feFase = []; feSexo = []; feZona = []; feTipo = []; ['fe-
 function renderFase() {
   const cont = document.getElementById('fe-secciones');
   if (!cont) return;
-  const base = attendees.slice();
+  const base = attendees.filter(a => !galExcluido(a));
   const pasa = (a, omitir) => (omitir === 'fase' || !feFase.length || feFase.some(v => v === 'sin' ? !a.fase : a.fase === v)) &&
     (omitir === 'sexo' || !feSexo.length || feSexo.includes(a.sexo)) &&
     (omitir === 'zona' || !feZona.length || feZona.includes(String(a.zona ?? ''))) &&
@@ -5059,12 +5065,12 @@ const CABEZAS = {
   org: [
     { nombre: 'Pr. Daniel Montalván', rol: 'Presidente de la UPN', ini: 'DM', cuenta: true, match: n => n.includes('daniel') && (n.includes('montalb') || n.includes('montalv')) },
     { nombre: 'Pr. Alberto Carranza', rol: 'Presidente de la MiCOP', ini: 'AC', match: n => n.includes('alberto') && n.includes('carranza') },
-    { nombre: 'Pr. David Chilón', rol: 'Secretario Ejecutivo UPN', ini: 'DC', match: n => n.includes('david') && n.includes('chil') }
+    { nombre: 'Pr. David Chilón', rol: 'Secretario Ejecutivo UPN', rol2: 'Consejero', ini: 'DC', match: n => n.includes('david') && n.includes('chil') }
   ],
   nom: [
     { nombre: 'Pr. Daniel Montalván', rol: 'Presidente de la Comisión', ini: 'DM', cuenta: true, match: n => n.includes('daniel') && (n.includes('montalb') || n.includes('montalv')) },
     { nombre: 'Pr. Alberto Carranza', rol: 'Presidente de la MiCOP', ini: 'AC', match: n => n.includes('alberto') && n.includes('carranza') },
-    { nombre: 'Pr. David Chilón', rol: 'Secretario Ejecutivo UPN', ini: 'DC', match: n => n.includes('david') && n.includes('chil') }
+    { nombre: 'Pr. David Chilón', rol: 'Secretario Ejecutivo UPN', rol2: 'Consejero', ini: 'DC', match: n => n.includes('david') && n.includes('chil') }
   ]
 };
 let pdPrev = null, pdPag = 'general';
@@ -5111,7 +5117,7 @@ function renderProyDelegados() {
   document.getElementById('pd-cabezas').style.setProperty('--dh', dh + 'px');
   document.getElementById('pd-cabezas').innerHTML = cabezas.map((x, i) =>
     '<div class="pd-cab" style="--delay:' + (i * 0.25) + 's;"><div class="pd-av">' + (x.a && x.a.foto ? '<img src="' + x.a.foto + '" alt="">' : escapeHtml(x.d.ini)) + '</div>' +
-    '<div class="pd-ct"><div class="pd-nombre">' + escapeHtml(x.d.nombre) + '</div><div class="pd-rol">' + escapeHtml(x.d.rol) + '</div></div></div>').join('');
+    '<div class="pd-ct"><div class="pd-nombre">' + escapeHtml(x.d.nombre) + '</div><div class="pd-rol">' + escapeHtml(x.d.rol) + '</div>' + (x.d.rol2 ? '<div class="pd-rol">' + escapeHtml(x.d.rol2) + '</div>' : '') + '</div></div>').join('');
 
   // Dos pantallas (Organizadora y Nombramientos): (miembros generales / miembros regulares)
   let lista = delegados;
